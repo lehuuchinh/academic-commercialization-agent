@@ -1,0 +1,34 @@
+name: ci-check
+on:
+  push:
+    branches: ['check/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --python 3.12 --group e2e
+      - run: uv run --python 3.12 --group e2e playwright install --with-deps chromium
+      - name: Compare journey, five times
+        run: for i in 1 2 3 4 5; do uv run --python 3.12 --group e2e python -m e2e.compare_smoke || exit 1; done
+      - name: Keyboard journey
+        if: always()
+        run: uv run --python 3.12 --group e2e python -m e2e.keyboard_smoke
+      - name: What it looks like
+        if: always()
+        run: PYTHONPATH=. uv run --python 3.12 --group e2e python ci-check/look.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        if: always()
+        with:
+          name: look
+          path: look
+      - name: The journeys find broken code
+        if: always()
+        run: python3 ci-check/breaks.py
