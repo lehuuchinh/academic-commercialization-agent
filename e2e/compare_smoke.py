@@ -270,7 +270,7 @@ def _exercise_focus_in_chinese(browser, base_url: str, a: tuple[str, str, float]
         # moved on by then keeps their place.
         page.go_back()
         _expect_comparison(page, base_url, b, a, chinese=True)
-        page.route(f"**/api/runs/{b[0]}/progress?*", held.append)
+        page.route(f"**/api/runs/{b[0]}/progress?*", lambda route: held.append(route))
         back.press("Enter")
         expect(page).to_have_url(f"{base_url}/run/{b[0]}")
         expect(page.locator("#run-head")).to_be_hidden()

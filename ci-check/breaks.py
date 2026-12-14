@@ -24,7 +24,7 @@ for name, edits in BREAKS:
     said = []
     for journey in ("compare_smoke", "keyboard_smoke"):
         run = subprocess.run(["uv", "run", "--python", "3.12", "--group", "e2e", "python", "-m", f"e2e.{journey}"], capture_output=True, text=True)
-        why = [line for line in run.stderr.splitlines() if "Error" in line or "Locator" in line][:1]
+        why = [line for line in run.stderr.splitlines() if "Error" in line][-1:]
         said.append(f"{journey}: {'found' if run.returncode else 'SURVIVED'} {why[0][:110] if why else ''}")
     for path, text in kept.items():
         Path(path).write_text(text, encoding="utf-8")
