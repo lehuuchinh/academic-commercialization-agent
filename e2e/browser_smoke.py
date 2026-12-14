@@ -2137,6 +2137,7 @@ def _exercise_run_reading_position(browser, base_url: str, run_id: str, other_ru
     """
     refused: list[str] = []
     errors: list[str] = []
+    http_failures: list[tuple[str, str, int]] = []
     held: list[Route] = []
     hold = {"on": False}
     context = browser.new_context(locale=SMOKE_LOCALE, viewport={"width": 1280, "height": 720})
@@ -2158,6 +2159,12 @@ def _exercise_run_reading_position(browser, base_url: str, run_id: str, other_ru
     context.route("**/*", guard)
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on(
+        "response",
+        lambda response: http_failures.append(
+            (response.request.method, urlsplit(response.url).path, response.status)
+        ) if response.status >= 400 else None,
+    )
     pane = page.locator("#run-body")
 
     def drawn(opened: str) -> int:
@@ -2284,7 +2291,7 @@ def _exercise_run_reading_position(browser, base_url: str, run_id: str, other_ru
         assert not refused, "The reading-position journey attempted an external or mutating request: " + ", ".join(refused)
         assert not errors, "Uncaught page errors in the reading-position journey: " + "; ".join(errors)
     except Exception:  # noqa: BLE001 - preserve the browser's visible failure
-        capture_failure(page, {"refused": refused, "page_errors": errors})
+        capture_failure(page, {"refused": refused, "page_errors": errors, "http_failures": http_failures})
         raise
     finally:
         context.close()
