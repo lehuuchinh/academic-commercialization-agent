@@ -1,0 +1,27 @@
+name: ci-check
+on:
+  push:
+    branches: ['check/**']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --python 3.12
+      - name: Tests named in the issues
+        run: uv run --python 3.12 pytest -q --tb=short tests/test_web_result_readability.py tests/test_report_headings.py tests/test_pipeline_worker.py tests/test_checkpoint_worker.py
+      - name: Lint
+        if: always()
+        run: |
+          uv run --with ruff ruff check .
+          uv run --with pylint pylint src/ ui/ api/ --disable=all --enable=bad-except-order,unreachable,used-before-assignment,undefined-variable --score=n
+      - name: The tests find broken code
+        if: always()
+        run: python3 ci-check/breaks.py
