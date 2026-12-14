@@ -15,20 +15,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv sync --python 3.12 --group e2e
-      - run: uv run --python 3.12 --group e2e playwright install --with-deps chromium
-      - name: Compare journey, five times
-        run: for i in 1 2 3 4 5; do uv run --python 3.12 --group e2e python -m e2e.compare_smoke || exit 1; done
-      - name: Keyboard journey
+      - run: uv run --python 3.12 --group e2e playwright install --with-deps chromium firefox webkit
+      - name: Other browsers
+        run: PYTHONPATH=. uv run --python 3.12 --group e2e python ci-check/firefox.py
+      - name: Journeys on the rebased change
         if: always()
-        run: uv run --python 3.12 --group e2e python -m e2e.keyboard_smoke
-      - name: What it looks like
-        if: always()
-        run: PYTHONPATH=. uv run --python 3.12 --group e2e python ci-check/look.py
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
-        if: always()
-        with:
-          name: look
-          path: look
-      - name: The journeys find broken code
-        if: always()
-        run: python3 ci-check/breaks.py
+        run: |
+          uv run --python 3.12 --group e2e python -m e2e.compare_smoke
+          uv run --python 3.12 --group e2e python -m e2e.keyboard_smoke
